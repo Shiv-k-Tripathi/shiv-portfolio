@@ -5,65 +5,75 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+  <!-- Favicon (Prevents /favicon.ico 404s) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2306b6d4'/><text x='50' y='67' font-family='sans-serif' font-size='50' font-weight='900' fill='%23020617' text-anchor='middle'>ST</text></svg>"
+  />
+
   <!-- Primary SEO Meta Tags -->
   <title>Shiv Kumar Tripathi | Full Stack & React Native POS Developer</title>
-  <meta name="description"
-    content="Portfolio of Shiv Kumar Tripathi, Full Stack & Mobile Developer in Pune with 5+ years of experience building React.js web apps, React Native mobile apps, Node.js backends, and Android/iOS POS hardware SDK integrations." />
-  <meta name="keywords"
-    content="Shiv Kumar Tripathi, Full Stack Developer, React Developer, React Native Developer, POS Software Engineer, Android POS SDK, Bluetooth Thermal Printer Integration, Node.js, MongoDB, Pune Software Engineer, Amonex Technology" />
+  <meta
+    name="description"
+    content="Portfolio of Shiv Kumar Tripathi, Full Stack & Mobile Developer in Pune with 5+ years of experience building React.js web apps, React Native mobile apps, Node.js backends, and Android/iOS POS hardware SDK integrations."
+  />
+  <meta
+    name="keywords"
+    content="Shiv Kumar Tripathi, Full Stack Developer, React Developer, React Native Developer, POS Software Engineer, Android POS SDK, Bluetooth Thermal Printer Integration, Node.js, MongoDB, Pune Software Engineer, Amonex Technology"
+  />
   <meta name="author" content="Shiv Kumar Tripathi" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://shiv-portfolio-kappa-ten.vercel.app/" />
+
+  <!-- Non-Blocking Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-    media="print" onload="this.media='all'" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    />
+  </noscript>
 
   <!-- Google Search Console Verification -->
   <meta name="google-site-verification" content="5admGTZJegkeRfYkEtvqbApfadyygJY0eSE76ZjA85Q" />
 
   <!-- Open Graph (LinkedIn, WhatsApp, Facebook) -->
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Shiv Kumar Tripathi — Portfolio" />
   <meta property="og:url" content="https://shiv-portfolio-kappa-ten.vercel.app/" />
   <meta property="og:title" content="Shiv Kumar Tripathi | Full Stack & React Native Developer" />
-  <meta property="og:description"
-    content="5+ years building production React.js dashboards, React Native apps, Node.js APIs, and Android/iOS POS hardware integrations." />
+  <meta
+    property="og:description"
+    content="5+ years building production React.js dashboards, React Native apps, Node.js APIs, and Android/iOS POS hardware integrations."
+  />
   <meta property="og:image" content="https://shiv-portfolio-kappa-ten.vercel.app/og-preview.png" />
+  <meta property="og:image:alt" content="Shiv Kumar Tripathi — Full Stack & React Native Developer Portfolio" />
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Shiv Kumar Tripathi | Full Stack & React Native Developer" />
-  <meta name="twitter:description"
-    content="5+ years building production React.js dashboards, React Native apps, Node.js APIs, and Android/iOS POS hardware integrations." />
+  <meta
+    name="twitter:description"
+    content="5+ years building production React.js dashboards, React Native apps, Node.js APIs, and Android/iOS POS hardware integrations."
+  />
   <meta name="twitter:image" content="https://shiv-portfolio-kappa-ten.vercel.app/og-preview.png" />
-</head>
 
-<body class="bg-slate-950 text-slate-100">
-  <div id="root"></div>
-
-  <!-- Static Crawler & No-JS Fallback -->
-  <noscript>
-    <main>
-      <h1>Shiv Kumar Tripathi — Full Stack & Mobile Application Developer</h1>
-      <p>Full Stack & Mobile Developer in Pune, India with 5+ years of experience at Amonex Technology Pvt. Ltd.
-        building React.js web apps, React Native mobile apps, Node.js/MongoDB APIs, and Android/iOS thermal printer SDKs
-        (Bluetooth, Wi-Fi, USB, LAN).</p>
-      <h2>Projects</h2>
-      <ul>
-        <li>Recaho POS — Cross-platform Android & iOS thermal printer SDK and POS billing system</li>
-        <li>TBSL CVR — React.js Customer Visit Report platform for field sales teams</li>
-        <li>Sigma Product — Medical price comparison and analytics dashboard</li>
-      </ul>
-    </main>
-  </noscript>
-
-  <script type="module" src="/src/main.jsx"></script>
+  <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "Person",
     "name": "Shiv Kumar Tripathi",
     "url": "https://shiv-portfolio-kappa-ten.vercel.app/",
+    "image": "https://shiv-portfolio-kappa-ten.vercel.app/og-preview.png",
     "jobTitle": "Full Stack & React Native Developer",
     "worksFor": {
       "@type": "Organization",
@@ -88,6 +98,28 @@
     ]
   }
   </script>
+</head>
+
+<body class="bg-slate-950 text-slate-100">
+  <div id="root"></div>
+
+  <!-- Static Crawler & No-JS Fallback -->
+  <noscript>
+    <main>
+      <h1>Shiv Kumar Tripathi — Full Stack & Mobile Application Developer</h1>
+      <p>Full Stack & Mobile Developer in Pune, India with 5+ years of experience at Amonex Technology Pvt. Ltd.
+        building React.js web apps, React Native mobile apps, Node.js/MongoDB APIs, and Android/iOS thermal printer SDKs
+        (Bluetooth, Wi-Fi, USB, LAN).</p>
+      <h2>Projects</h2>
+      <ul>
+        <li>Recaho POS — Cross-platform Android & iOS thermal printer SDK and POS billing system</li>
+        <li>TBSL CVR — React.js Customer Visit Report platform for field sales teams</li>
+        <li>Sigma Product — Medical price comparison and analytics dashboard</li>
+      </ul>
+    </main>
+  </noscript>
+
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 
 </html>
