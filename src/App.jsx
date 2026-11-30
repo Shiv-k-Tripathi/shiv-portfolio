@@ -46,6 +46,7 @@ const themes = {
     textSecondary: "text-slate-300",
     textMuted: "text-slate-400",
     accentText: "text-cyan-400",
+    hoverText: "hover:text-cyan-400",
     accentBg: "bg-cyan-500",
     accentBgHover: "hover:bg-cyan-400",
     accentBtnText: "text-slate-950",
@@ -66,6 +67,7 @@ const themes = {
     textSecondary: "text-zinc-300",
     textMuted: "text-zinc-400",
     accentText: "text-amber-400",
+    hoverText: "hover:text-amber-400",
     accentBg: "bg-amber-400",
     accentBgHover: "hover:bg-amber-300",
     accentBtnText: "text-zinc-950",
@@ -86,6 +88,7 @@ const themes = {
     textSecondary: "text-slate-700",
     textMuted: "text-slate-500",
     accentText: "text-indigo-600",
+    hoverText: "hover:text-indigo-600",
     accentBg: "bg-indigo-600",
     accentBgHover: "hover:bg-indigo-500",
     accentBtnText: "text-white",
@@ -268,7 +271,7 @@ export default function App() {
               <a
                 key={link.href}
                 href={link.href}
-                className={`text-sm font-medium ${t.textSecondary} hover:${t.accentText} transition`}
+                className={`text-sm font-medium ${t.textSecondary} ${t.hoverText} transition`}
               >
                 {link.label}
               </a>
@@ -407,7 +410,7 @@ export default function App() {
             >
               <a
                 href={`tel:${profileData.phone.replace(/\s+/g, "")}`}
-                className={`inline-flex items-center gap-1.5 hover:${t.accentText} transition`}
+                className={`inline-flex items-center gap-1.5 ${t.hoverText} transition`}
               >
                 <Phone className={`w-4 h-4 ${t.accentText}`} />
                 {profileData.phone}
@@ -473,327 +476,334 @@ export default function App() {
         </div>
       </header>
 
-      {/* Technical Stack Bento Grid */}
-      <section
-        id="skills"
-        className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
-      >
-        <div className="flex items-center gap-2 mb-2">
-          <Cpu className={`w-4 h-4 ${t.accentText}`} />
-          <span
-            className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
-          >
-            Capabilities
-          </span>
-        </div>
-        <h2 className={`text-3xl font-bold mb-10 ${t.textPrimary}`}>
-          Technical Stack & Hardware Integrations
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {skillCategories.map((group) => {
-            const IconComponent = categoryIcons[group.title] || Layers;
-            return (
-              <div
-                key={group.title}
-                className={`${t.surface} border ${t.border} ${t.borderHover} rounded-2xl p-6 transition shadow-sm`}
-              >
-                <div className="flex items-center gap-3 mb-5">
-                  <div
-                    className={`w-10 h-10 rounded-xl border flex items-center justify-center ${t.accentSoft}`}
-                  >
-                    <IconComponent className="w-5 h-5" />
-                  </div>
-                  <h3 className={`text-lg font-bold ${t.textPrimary}`}>
-                    {group.title}
-                  </h3>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {group.skills.map((skill) => (
-                    <span
-                      key={skill}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${t.border} ${t.textSecondary}`}
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Experience Section */}
-      <section
-        id="experience"
-        className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
-      >
-        <div className="flex items-center gap-2 mb-2">
-          <Briefcase className={`w-4 h-4 ${t.accentText}`} />
-          <span
-            className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
-          >
-            Career History
-          </span>
-        </div>
-        <h2 className={`text-3xl font-bold mb-10 ${t.textPrimary}`}>
-          Professional Experience
-        </h2>
-
-        <div className="space-y-6">
-          {experienceData.map((exp) => (
-            <div
-              key={exp.id}
-              className={`${t.surface} border ${t.border} rounded-2xl p-6 sm:p-8 shadow-sm`}
+      {/* Main Content */}
+      <main id="main-content">
+        {/* Technical Stack Bento Grid */}
+        <section
+          id="skills"
+          className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <Cpu className={`w-4 h-4 ${t.accentText}`} />
+            <span
+              className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
             >
-              <div
-                className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 mb-6 border-b ${t.border}`}
-              >
-                <div>
-                  <h3 className={`text-2xl font-bold ${t.textPrimary}`}>
-                    {exp.role}
-                  </h3>
-                  <p className={`text-sm font-medium mt-1 ${t.accentText}`}>
-                    {exp.company}{" "}
-                    <span className={t.textMuted}>• {exp.location}</span>
-                  </p>
-                </div>
-                <span
-                  className={`self-start sm:self-center px-3.5 py-1.5 rounded-full text-xs font-bold border ${t.accentSoft}`}
+              Capabilities
+            </span>
+          </div>
+          <h2 className={`text-3xl font-bold mb-10 ${t.textPrimary}`}>
+            Technical Stack & Hardware Integrations
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {skillCategories.map((group) => {
+              const IconComponent = categoryIcons[group.title] || Layers;
+              return (
+                <div
+                  key={group.title}
+                  className={`${t.surface} border ${t.border} ${t.borderHover} rounded-2xl p-6 transition shadow-sm`}
                 >
-                  {exp.period}
-                </span>
-              </div>
+                  <div className="flex items-center gap-3 mb-5">
+                    <div
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center ${t.accentSoft}`}
+                    >
+                      <IconComponent className="w-5 h-5" />
+                    </div>
+                    <h3 className={`text-lg font-bold ${t.textPrimary}`}>
+                      {group.title}
+                    </h3>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {group.skills.map((skill) => (
+                      <span
+                        key={skill}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${t.border} ${t.textSecondary}`}
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-              <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {exp.bullets.map((point, idx) => (
-                  <li
-                    key={idx}
-                    className={`flex items-start gap-3 text-sm leading-relaxed ${t.textSecondary}`}
-                  >
-                    <CheckCircle
-                      className={`w-4 h-4 ${t.accentText} shrink-0 mt-0.5`}
-                    />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Projects Section */}
-      <section
-        id="projects"
-        className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
-      >
-        <div className="flex items-center gap-2 mb-2">
-          <FolderGit2 className={`w-4 h-4 ${t.accentText}`} />
-          <span
-            className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
-          >
-            Production Systems
-          </span>
-        </div>
-        <h2 className={`text-3xl font-bold mb-10 ${t.textPrimary}`}>
-          Featured Projects
-        </h2>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {projectsData.map((project) => (
-            <article
-              key={project.id}
-              className={`${t.surface} border ${t.border} ${t.borderHover} rounded-2xl p-6 flex flex-col justify-between transition shadow-sm`}
+        {/* Experience Section */}
+        <section
+          id="experience"
+          className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <Briefcase className={`w-4 h-4 ${t.accentText}`} />
+            <span
+              className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-4">
+              Career History
+            </span>
+          </div>
+          <h2 className={`text-3xl font-bold mb-10 ${t.textPrimary}`}>
+            Professional Experience
+          </h2>
+
+          <div className="space-y-6">
+            {experienceData.map((exp) => (
+              <div
+                key={exp.id}
+                className={`${t.surface} border ${t.border} rounded-2xl p-6 sm:p-8 shadow-sm`}
+              >
+                <div
+                  className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 mb-6 border-b ${t.border}`}
+                >
+                  <div>
+                    <h3 className={`text-2xl font-bold ${t.textPrimary}`}>
+                      {exp.role}
+                    </h3>
+                    <p className={`text-sm font-medium mt-1 ${t.accentText}`}>
+                      {exp.company}{" "}
+                      <span className={t.textMuted}>• {exp.location}</span>
+                    </p>
+                  </div>
                   <span
-                    className={`text-xs font-bold px-2.5 py-1 rounded-md border ${t.accentSoft}`}
+                    className={`self-start sm:self-center px-3.5 py-1.5 rounded-full text-xs font-bold border ${t.accentSoft}`}
                   >
-                    {project.role}
+                    {exp.period}
                   </span>
-                  <ArrowUpRight className={`w-4 h-4 ${t.textMuted}`} />
                 </div>
 
-                <h3 className={`text-xl font-bold mb-2.5 ${t.textPrimary}`}>
-                  {project.title}
-                </h3>
-                <p className={`text-sm leading-relaxed mb-5 ${t.textMuted}`}>
-                  {project.description}
-                </p>
-
-                <ul className="space-y-2 mb-6">
-                  {project.highlights.map((h, i) => (
+                <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {exp.bullets.map((point, idx) => (
                     <li
-                      key={i}
-                      className={`text-xs flex items-start gap-2 ${t.textSecondary}`}
+                      key={idx}
+                      className={`flex items-start gap-3 text-sm leading-relaxed ${t.textSecondary}`}
                     >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${t.accentBg} mt-1.5 shrink-0`}
+                      <CheckCircle
+                        className={`w-4 h-4 ${t.accentText} shrink-0 mt-0.5`}
                       />
-                      <span>{h}</span>
+                      <span>{point}</span>
                     </li>
                   ))}
                 </ul>
               </div>
+            ))}
+          </div>
+        </section>
 
-              <div
-                className={`flex flex-wrap gap-1.5 pt-4 border-t ${t.border}`}
+        {/* Projects Section */}
+        <section
+          id="projects"
+          className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <FolderGit2 className={`w-4 h-4 ${t.accentText}`} />
+            <span
+              className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
+            >
+              Production Systems
+            </span>
+          </div>
+          <h2 className={`text-3xl font-bold mb-10 ${t.textPrimary}`}>
+            Featured Projects
+          </h2>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {projectsData.map((project) => (
+              <article
+                key={project.id}
+                className={`${t.surface} border ${t.border} ${t.borderHover} rounded-2xl p-6 flex flex-col justify-between transition shadow-sm`}
               >
-                {project.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className={`text-xs font-medium px-2.5 py-1 rounded-md border ${t.border} ${t.textSecondary}`}
-                  >
-                    {tag}
-                  </span>
-                ))}
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <span
+                      className={`text-xs font-bold px-2.5 py-1 rounded-md border ${t.accentSoft}`}
+                    >
+                      {project.role}
+                    </span>
+                    <ArrowUpRight className={`w-4 h-4 ${t.textMuted}`} />
+                  </div>
+
+                  <h3 className={`text-xl font-bold mb-2.5 ${t.textPrimary}`}>
+                    {project.title}
+                  </h3>
+                  <p className={`text-sm leading-relaxed mb-5 ${t.textMuted}`}>
+                    {project.description}
+                  </p>
+
+                  <ul className="space-y-2 mb-6">
+                    {project.highlights.map((h, i) => (
+                      <li
+                        key={i}
+                        className={`text-xs flex items-start gap-2 ${t.textSecondary}`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${t.accentBg} mt-1.5 shrink-0`}
+                        />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div
+                  className={`flex flex-wrap gap-1.5 pt-4 border-t ${t.border}`}
+                >
+                  {project.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className={`text-xs font-medium px-2.5 py-1 rounded-md border ${t.border} ${t.textSecondary}`}
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Testimonials Wall */}
+        <section
+          id="testimonials"
+          className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Quote className={`w-4 h-4 ${t.accentText}`} />
+                <span
+                  className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
+                >
+                  Wall of Love
+                </span>
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* Testimonials Wall */}
-      <section
-        id="testimonials"
-        className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Quote className={`w-4 h-4 ${t.accentText}`} />
-              <span
-                className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
-              >
-                Wall of Love
-              </span>
+              <h2 className={`text-3xl font-bold ${t.textPrimary}`}>
+                Client & Team Testimonials
+              </h2>
             </div>
-            <h2 className={`text-3xl font-bold ${t.textPrimary}`}>
-              Client & Team Testimonials
-            </h2>
+
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className={`inline-flex items-center gap-2 self-start sm:self-auto ${t.accentBg} ${t.accentBgHover} ${t.accentBtnText} text-sm font-semibold px-5 py-2.5 rounded-xl transition cursor-pointer shadow-sm`}
+            >
+              <Plus className="w-4 h-4" />
+              Leave a Testimonial
+            </button>
           </div>
 
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className={`inline-flex items-center gap-2 self-start sm:self-auto ${t.accentBg} ${t.accentBgHover} ${t.accentBtnText} text-sm font-semibold px-5 py-2.5 rounded-xl transition cursor-pointer shadow-sm`}
-          >
-            <Plus className="w-4 h-4" />
-            Leave a Testimonial
-          </button>
-        </div>
-
-        {/* Category Pills */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          {testimonialCategories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedTestimonialCat(cat)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${selectedTestimonialCat === cat
-                  ? `${t.accentBg} ${t.accentBtnText} border-transparent`
-                  : `${t.surface} ${t.textMuted} ${t.border}`
+          {/* Category Pills */}
+          <div className="flex flex-wrap gap-2 mb-8">
+            {testimonialCategories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedTestimonialCat(cat)}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${
+                  selectedTestimonialCat === cat
+                    ? `${t.accentBg} ${t.accentBtnText} border-transparent`
+                    : `${t.surface} ${t.textMuted} ${t.border}`
                 }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
 
-        {/* Testimonial Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredTestimonials.map((item) => (
-            <article
-              key={item.id}
-              className={`${t.surface} border ${t.border} ${t.borderHover} rounded-2xl p-6 flex flex-col justify-between transition shadow-sm`}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-1 text-amber-400">
-                    {Array.from({ length: 5 }).map((_, idx) => (
-                      <Star
-                        key={idx}
-                        className={`w-4 h-4 ${idx < item.rating
-                            ? "fill-amber-400 text-amber-400"
-                            : "text-slate-600"
+          {/* Testimonial Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTestimonials.map((item) => (
+              <article
+                key={item.id}
+                className={`${t.surface} border ${t.border} ${t.borderHover} rounded-2xl p-6 flex flex-col justify-between transition shadow-sm`}
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-1 text-amber-400">
+                      {Array.from({ length: 5 }).map((_, idx) => (
+                        <Star
+                          key={idx}
+                          className={`w-4 h-4 ${
+                            idx < item.rating
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-slate-600"
                           }`}
-                      />
-                    ))}
+                        />
+                      ))}
+                    </div>
+                    <span className={`text-xs font-medium ${t.textMuted}`}>
+                      {item.category}
+                    </span>
                   </div>
-                  <span className={`text-xs font-medium ${t.textMuted}`}>
-                    {item.category}
-                  </span>
-                </div>
 
-                <p className={`text-sm leading-relaxed mb-6 ${t.textSecondary}`}>
-                  "{item.message}"
-                </p>
-              </div>
-
-              <div
-                className={`flex items-center justify-between pt-4 border-t ${t.border}`}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-9 h-9 rounded-full border flex items-center justify-center font-bold text-sm ${t.accentSoft}`}
+                  <p
+                    className={`text-sm leading-relaxed mb-6 ${t.textSecondary}`}
                   >
-                    {item.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      {item.name}
-                    </h3>
-                    <p className={`text-xs ${t.textMuted}`}>{item.role}</p>
-                  </div>
+                    "{item.message}"
+                  </p>
                 </div>
-                <span className={`text-xs ${t.textMuted}`}>{item.date}</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
 
-      {/* Education Section */}
-      <section
-        id="education"
-        className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
-      >
-        <div className="flex items-center gap-2 mb-2">
-          <GraduationCap className={`w-4 h-4 ${t.accentText}`} />
-          <span
-            className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
-          >
-            Academics
-          </span>
-        </div>
-        <h2 className={`text-3xl font-bold mb-8 ${t.textPrimary}`}>
-          Education
-        </h2>
+                <div
+                  className={`flex items-center justify-between pt-4 border-t ${t.border}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-9 h-9 rounded-full border flex items-center justify-center font-bold text-sm ${t.accentSoft}`}
+                    >
+                      {item.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 className={`font-bold text-sm ${t.textPrimary}`}>
+                        {item.name}
+                      </h3>
+                      <p className={`text-xs ${t.textMuted}`}>{item.role}</p>
+                    </div>
+                  </div>
+                  <span className={`text-xs ${t.textMuted}`}>{item.date}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {educationData.map((edu) => (
-            <div
-              key={edu.degree}
-              className={`${t.surface} border ${t.border} rounded-2xl p-6 flex items-start gap-4`}
+        {/* Education Section */}
+        <section
+          id="education"
+          className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <GraduationCap className={`w-4 h-4 ${t.accentText}`} />
+            <span
+              className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
             >
+              Academics
+            </span>
+          </div>
+          <h2 className={`text-3xl font-bold mb-8 ${t.textPrimary}`}>
+            Education
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {educationData.map((edu) => (
               <div
-                className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${t.accentSoft}`}
+                key={edu.degree}
+                className={`${t.surface} border ${t.border} rounded-2xl p-6 flex items-start gap-4`}
               >
-                <GraduationCap className="w-5 h-5" />
+                <div
+                  className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${t.accentSoft}`}
+                >
+                  <GraduationCap className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className={`text-lg font-bold ${t.textPrimary}`}>
+                    {edu.degree}
+                  </h3>
+                  <p className={`text-sm mt-1 ${t.textMuted}`}>
+                    {edu.institution}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className={`text-lg font-bold ${t.textPrimary}`}>
-                  {edu.degree}
-                </h3>
-                <p className={`text-sm mt-1 ${t.textMuted}`}>
-                  {edu.institution}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </main>
 
       {/* Footer */}
       <footer className={`border-t ${t.border} mt-10`}>
@@ -806,13 +816,13 @@ export default function App() {
           <div className="flex items-center gap-6">
             <a
               href={`mailto:${profileData.email}`}
-              className={`hover:${t.accentText} transition`}
+              className={`${t.hoverText} transition`}
             >
               {profileData.email}
             </a>
             <a
               href={`tel:${profileData.phone.replace(/\s+/g, "")}`}
-              className={`hover:${t.accentText} transition`}
+              className={`${t.hoverText} transition`}
             >
               {profileData.phone}
             </a>
@@ -832,7 +842,8 @@ export default function App() {
               </h2>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className={`${t.textMuted} hover:${t.textPrimary} p-1 cursor-pointer`}
+                aria-label="Close modal"
+                className={`${t.textMuted} ${t.hoverText} p-1 cursor-pointer transition`}
               >
                 <X className="w-5 h-5" />
               </button>
