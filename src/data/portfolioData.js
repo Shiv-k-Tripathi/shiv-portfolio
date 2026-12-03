@@ -103,6 +103,10 @@ export const educationData = [
     degree: "Diploma in Engineering",
     institution: "M.P. Polytechnic, Gorakhpur",
   },
+  {
+    degree: "Master of Computer Applications (MCA)",
+    institution: "Pursuing — Graduate Computer Science",
+  },
 ];
 
 export const initialTestimonials = [
