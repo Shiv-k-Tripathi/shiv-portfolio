@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Code2,
   Smartphone,
@@ -24,6 +24,9 @@ import {
   Palette,
   ArrowUpRight,
   CheckCircle,
+  Loader2,
+  Send,
+  MessageSquare,
 } from "lucide-react";
 import {
   profileData,
@@ -124,12 +127,15 @@ const categoryIcons = {
   "DevOps & Tools": Wrench,
 };
 
+const TESTIMONIALS_STORAGE_KEY = "shiv_portfolio_testimonials";
+
 export default function App() {
   const [themeKey, setThemeKey] = useState("cyber");
   const t = themes[themeKey];
 
+  // Testimonials state - initialize with localStorage fallback to initialTestimonials
   const [testimonials, setTestimonials] = useState(() => {
-    const saved = localStorage.getItem("shiv_portfolio_testimonials");
+    const saved = localStorage.getItem(TESTIMONIALS_STORAGE_KEY);
     return saved ? JSON.parse(saved) : initialTestimonials;
   });
 
@@ -138,6 +144,33 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const [isLoadingTestimonials, setIsLoadingTestimonials] = useState(true);
+  const [isSubmittingTestimonial, setIsSubmittingTestimonial] = useState(false);
+
+  // Contact form state
+  const [contactFormData, setContactFormData] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    phone: "",
+    message: "",
+  });
+  const [contactErrors, setContactErrors] = useState({});
+  const [isSubmittingContact, setIsSubmittingContact] = useState(false);
+  const [contactStatus, setContactStatus] = useState(null); // null, 'success', 'error'
+
+  // Email validation regex (matches API validation)
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const validateContactForm = () => {
+    const errors = {};
+    if (!contactFormData.name.trim()) errors.name = "Name is required";
+    if (!contactFormData.email.trim()) errors.email = "Email is required";
+    else if (!emailRegex.test(contactFormData.email)) errors.email = "Valid email is required";
+    if (!contactFormData.message.trim()) errors.message = "Message is required";
+    setContactErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   const [formData, setFormData] = useState({
     name: "",
@@ -146,6 +179,62 @@ export default function App() {
     rating: 5,
     message: "",
   });
+
+  // Fetch testimonials from API on mount
+  useEffect(() => {
+    const fetchTestimonials = async () => {
+      setIsLoadingTestimonials(true);
+      try {
+        const res = await fetch("/api/testimonials");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.data?.length > 0) {
+            // Transform API data to match frontend structure
+            const formatted = data.data.map((t) => ({
+              id: t.id,
+              name: t.name,
+              role: t.role,
+              category: t.category,
+              rating: t.rating,
+              date: t.date,
+              message: t.message,
+            }));
+            setTestimonials(formatted);
+            localStorage.setItem(TESTIMONIALS_STORAGE_KEY, JSON.stringify(formatted));
+            setIsLoadingTestimonials(false);
+            return;
+          }
+        }
+        // Fallback to localStorage or initialTestimonials
+        const saved = localStorage.getItem(TESTIMONIALS_STORAGE_KEY);
+        if (saved) {
+          setTestimonials(JSON.parse(saved));
+        } else {
+          setTestimonials(initialTestimonials);
+        }
+      } catch (error) {
+        console.error("Failed to fetch testimonials:", error);
+        // Fallback to localStorage or initialTestimonials
+        const saved = localStorage.getItem(TESTIMONIALS_STORAGE_KEY);
+        if (saved) {
+          setTestimonials(JSON.parse(saved));
+        } else {
+          setTestimonials(initialTestimonials);
+        }
+      } finally {
+        setIsLoadingTestimonials(false);
+      }
+    };
+
+    fetchTestimonials();
+  }, []);
+
+  // Keep localStorage in sync (for fallback/offline)
+  useEffect(() => {
+    if (!isLoadingTestimonials) {
+      localStorage.setItem(TESTIMONIALS_STORAGE_KEY, JSON.stringify(testimonials));
+    }
+  }, [testimonials, isLoadingTestimonials]);
 
   useEffect(() => {
     document.title = `${profileData.name} | ${profileData.role}`;
@@ -169,13 +258,6 @@ export default function App() {
       "Shiv Kumar Tripathi, Full Stack Developer, React.js, React Native, Node.js, MongoDB, POS Integration, Android SDK, Bluetooth Printing, Pune Developer"
     );
   }, []);
-
-  useEffect(() => {
-    localStorage.setItem(
-      "shiv_portfolio_testimonials",
-      JSON.stringify(testimonials)
-    );
-  }, [testimonials]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -206,31 +288,119 @@ export default function App() {
       ? testimonials
       : testimonials.filter((item) => item.category === selectedTestimonialCat);
 
-  const handleTestimonialSubmit = (e) => {
+  const handleTestimonialSubmit = async (e) => {
     e.preventDefault();
-    const newEntry = {
-      id: Date.now(),
+    setIsSubmittingTestimonial(true);
+
+    const payload = {
       name: formData.name.trim(),
       role: formData.role.trim() || "Colleague / Client",
       category: formData.category,
       rating: Number(formData.rating),
-      date: new Date().toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-      }),
       message: formData.message.trim(),
     };
 
-    setTestimonials([newEntry, ...testimonials]);
-    setFormData({
-      name: "",
-      role: "",
-      category: "Mobile & POS",
-      rating: 5,
-      message: "",
-    });
-    setIsModalOpen(false);
-    showToast("Thank you! Your testimonial has been published.");
+    try {
+      const res = await fetch("/api/testimonials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        // Optimistically add to local state (will be approved later)
+        const newEntry = {
+          id: data.data.id,
+          name: data.data.name,
+          role: data.data.role,
+          category: data.data.category,
+          rating: data.data.rating,
+          date: data.data.date,
+          message: data.data.message,
+        };
+        setTestimonials([newEntry, ...testimonials]);
+        setFormData({
+          name: "",
+          role: "",
+          category: "Mobile & POS",
+          rating: 5,
+          message: "",
+        });
+        setIsModalOpen(false);
+        showToast(data.message || "Submitted for approval! Will appear after review.");
+      } else {
+        showToast(data.error || "Failed to submit testimonial");
+      }
+    } catch (error) {
+      console.error("Testimonial submit error:", error);
+      showToast("Network error. Please try again.");
+    } finally {
+      setIsSubmittingTestimonial(false);
+    }
+  };
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    
+    // Client-side validation
+    if (!validateContactForm()) {
+      setContactStatus("error");
+      showToast("Please fix the errors in the form");
+      return;
+    }
+
+    setIsSubmittingContact(true);
+    setContactStatus(null);
+
+    const payload = {
+      name: contactFormData.name.trim(),
+      email: contactFormData.email.trim(),
+      subject: contactFormData.subject.trim(),
+      phone: contactFormData.phone.trim(),
+      message: contactFormData.message.trim(),
+    };
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        setContactStatus("success");
+        showToast(data.message || "Message sent successfully!");
+        setContactFormData({ name: "", email: "", subject: "", phone: "", message: "" });
+        setContactErrors({});
+      } else {
+        setContactStatus("error");
+        // If API returns validation error for email, show it
+        if (data.error && data.error.toLowerCase().includes("email")) {
+          setContactErrors(prev => ({ ...prev, email: data.error }));
+        }
+        showToast(data.error || "Failed to send message");
+      }
+    } catch (error) {
+      console.error("Contact submit error:", error);
+      setContactStatus("error");
+      showToast("Network error. Please try again.");
+    } finally {
+      setIsSubmittingContact(false);
+    }
+  };
+
+  const handleContactChange = (e) => {
+    const { name, value } = e.target;
+    setContactFormData((prev) => ({ ...prev, [name]: value }));
+    // Clear validation error for this field when user types
+    if (contactErrors[name]) {
+      setContactErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
+    if (contactStatus) setContactStatus(null);
   };
 
   const navLinks = [
@@ -239,6 +409,7 @@ export default function App() {
     { label: "Projects", href: "#projects" },
     { label: "Testimonials", href: "#testimonials" },
     { label: "Education", href: "#education" },
+    { label: "Contact", href: "#contact" },
   ];
 
   const githubUrl = profileData.github || "https://github.com/Shiv-k-Tripathi";
@@ -259,7 +430,7 @@ export default function App() {
       {/* Toast Notification */}
       {toastMessage && (
         <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 ${t.surface} border ${t.border} px-4 py-3 rounded-xl shadow-2xl`}
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 ${t.surface} border ${t.border} px-4 py-3 rounded-xl shadow-2xl animate-slide-up`}
         >
           <CheckCircle2 className={`w-5 h-5 ${t.accentText} shrink-0`} />
           <span className={`text-sm font-medium ${t.textPrimary}`}>
@@ -380,7 +551,7 @@ export default function App() {
             <h1
               className={`text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] mb-4 ${t.textPrimary}`}
             >
-              Hi, I’m{" "}
+              Hi, I&apos;m{" "}
               <span
                 className={`block sm:inline bg-gradient-to-r ${t.gradient} bg-clip-text text-transparent`}
               >
@@ -520,7 +691,7 @@ export default function App() {
             </span>
           </div>
           <h2 className={`text-3xl font-bold mb-10 ${t.textPrimary}`}>
-            Technical Stack & Hardware Integrations
+            Technical Stack &amp; Hardware Integrations
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -705,7 +876,7 @@ export default function App() {
                 </span>
               </div>
               <h2 className={`text-3xl font-bold ${t.textPrimary}`}>
-                Client & Team Testimonials
+                Client &amp; Team Testimonials
               </h2>
             </div>
 
@@ -737,57 +908,94 @@ export default function App() {
 
           {/* Testimonial Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredTestimonials.map((item) => (
-              <article
-                key={item.id}
-                className={`${t.surface} border ${t.border} ${t.borderHover} rounded-2xl p-6 flex flex-col justify-between transition shadow-sm`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-1 text-amber-400">
-                      {Array.from({ length: 5 }).map((_, idx) => (
-                        <Star
-                          key={idx}
-                          className={`w-4 h-4 ${
-                            idx < item.rating
-                              ? "fill-amber-400 text-amber-400"
-                              : "text-slate-600"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <span className={`text-xs font-medium ${t.textMuted}`}>
-                      {item.category}
-                    </span>
-                  </div>
-
-                  <p
-                    className={`text-sm leading-relaxed mb-6 ${t.textSecondary}`}
+            {isLoadingTestimonials ? (
+              <>
+                {[1, 2, 3].map((i) => (
+                  <article
+                    key={i}
+                    className={`${t.surface} border ${t.border} rounded-2xl p-6 animate-pulse`}
                   >
-                    "{item.message}"
-                  </p>
-                </div>
-
-                <div
-                  className={`flex items-center justify-between pt-4 border-t ${t.border}`}
+                    <div className="h-4 bg-slate-700/50 rounded w-3/4 mb-4" />
+                    <div className="h-4 bg-slate-700/50 rounded w-1/2 mb-2" />
+                    <div className="h-4 bg-slate-700/50 rounded w-5/6 mb-2" />
+                    <div className="h-4 bg-slate-700/50 rounded w-full mb-6" />
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-slate-700/50" />
+                      <div>
+                        <div className="h-4 bg-slate-700/50 rounded w-32" />
+                        <div className="h-3 bg-slate-700/50 rounded w-24 mt-1" />
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </>
+            ) : filteredTestimonials.length === 0 ? (
+              <div className="col-span-full text-center py-12">
+                <Quote className={`w-12 h-12 mx-auto mb-4 ${t.textMuted} opacity-50`} />
+                <p className={`${t.textSecondary} text-lg`}>
+                  No testimonials yet. Be the first to leave one!
+                </p>
+                <button
+                  onClick={() => setIsModalOpen(true)}
+                  className={`mt-4 inline-flex items-center gap-2 ${t.accentBg} ${t.accentBgHover} ${t.accentBtnText} px-5 py-2.5 rounded-xl font-semibold transition`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-9 h-9 rounded-full border flex items-center justify-center font-bold text-sm ${t.accentSoft}`}
+                  <Plus className="w-4 h-4" />
+                  Leave a Testimonial
+                </button>
+              </div>
+            ) : (
+              filteredTestimonials.map((item) => (
+                <article
+                  key={item.id}
+                  className={`${t.surface} border ${t.border} ${t.borderHover} rounded-2xl p-6 flex flex-col justify-between transition shadow-sm`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-1 text-amber-400">
+                        {Array.from({ length: 5 }).map((_, idx) => (
+                          <Star
+                            key={idx}
+                            className={`w-4 h-4 ${
+                              idx < item.rating
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-slate-600"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className={`text-xs font-medium ${t.textMuted}`}>
+                        {item.category}
+                      </span>
+                    </div>
+
+                    <p
+                      className={`text-sm leading-relaxed mb-6 ${t.textSecondary}`}
                     >
-                      {item.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                        {item.name}
-                      </h3>
-                      <p className={`text-xs ${t.textMuted}`}>{item.role}</p>
-                    </div>
+                      &ldquo;{item.message}&rdquo;
+                    </p>
                   </div>
-                  <span className={`text-xs ${t.textMuted}`}>{item.date}</span>
-                </div>
-              </article>
-            ))}
+
+                  <div
+                    className={`flex items-center justify-between pt-4 border-t ${t.border}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-9 h-9 rounded-full border flex items-center justify-center font-bold text-sm ${t.accentSoft}`}
+                      >
+                        {item.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <h3 className={`font-bold text-sm ${t.textPrimary}`}>
+                          {item.name}
+                        </h3>
+                        <p className={`text-xs ${t.textMuted}`}>{item.role}</p>
+                      </div>
+                    </div>
+                    <span className={`text-xs ${t.textMuted}`}>{item.date}</span>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
         </section>
 
@@ -835,6 +1043,300 @@ export default function App() {
             ))}
           </div>
         </section>
+
+        {/* Contact Section */}
+        <section
+          id="contact"
+          className={`max-w-6xl mx-auto px-6 py-16 border-t ${t.border}`}
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <MessageSquare className={`w-4 h-4 ${t.accentText}`} />
+            <span
+              className={`text-xs font-bold uppercase tracking-widest ${t.accentText}`}
+            >
+              Get In Touch
+            </span>
+          </div>
+          <h2 className={`text-3xl font-bold mb-10 ${t.textPrimary}`}>
+            Let&apos;s Work Together
+          </h2>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            {/* Contact Info */}
+            <div className="space-y-6">
+              <div className={`${t.surface} border ${t.border} rounded-2xl p-6`}>
+                <h3 className={`text-xl font-bold mb-6 ${t.textPrimary}`}>
+                  Contact Information
+                </h3>
+                <div className="space-y-5">
+                  <a
+                    href={`mailto:${profileData.email}`}
+                    className="flex items-center gap-4 p-4 rounded-xl border transition group"
+                    style={{ borderColor: "transparent" }}
+                  >
+                    <div
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center ${t.accentSoft} group-hover:scale-105 transition-transform`}
+                    >
+                      <Mail className={`w-5 h-5 ${t.accentText}`} />
+                    </div>
+                    <div>
+                      <p className={`text-xs font-medium uppercase tracking-wide ${t.textMuted}`}>
+                        Email
+                      </p>
+                      <p className={`${t.textPrimary} font-medium`}>
+                        {profileData.email}
+                      </p>
+                    </div>
+                  </a>
+
+                  <a
+                    href={`tel:${profileData.phone.replace(/\s+/g, "")}`}
+                    className="flex items-center gap-4 p-4 rounded-xl border transition group"
+                    style={{ borderColor: "transparent" }}
+                  >
+                    <div
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center ${t.accentSoft} group-hover:scale-105 transition-transform`}
+                    >
+                      <Phone className={`w-5 h-5 ${t.accentText}`} />
+                    </div>
+                    <div>
+                      <p className={`text-xs font-medium uppercase tracking-wide ${t.textMuted}`}>
+                        Phone
+                      </p>
+                      <p className={`${t.textPrimary} font-medium`}>
+                        {profileData.phone}
+                      </p>
+                    </div>
+                  </a>
+
+                  <div className="flex items-center gap-4 p-4 rounded-xl border" style={{ borderColor: "transparent" }}>
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${t.accentSoft}`}>
+                      <MapPin className={`w-5 h-5 ${t.accentText}`} />
+                    </div>
+                    <div>
+                      <p className={`text-xs font-medium uppercase tracking-wide ${t.textMuted}`}>
+                        Location
+                      </p>
+                      <p className={`${t.textPrimary} font-medium`}>
+                        {profileData.location}
+                      </p>
+                    </div>
+                  </div>
+
+                  <a
+                    href={githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-4 p-4 rounded-xl border transition group"
+                    style={{ borderColor: "transparent" }}
+                  >
+                    <div
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center ${t.accentSoft} group-hover:scale-105 transition-transform`}
+                    >
+                      <GitHubIcon className={`w-5 h-5 ${t.accentText}`} />
+                    </div>
+                    <div>
+                      <p className={`text-xs font-medium uppercase tracking-wide ${t.textMuted}`}>
+                        GitHub
+                      </p>
+                      <p className={`${t.textPrimary} font-medium`}>
+                        github.com/Shiv-k-Tripathi
+                      </p>
+                    </div>
+                  </a>
+                </div>
+              </div>
+
+              {/* Availability Badge */}
+              <div
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border ${t.accentSoft}`}
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className={`text-sm font-semibold ${t.accentText}`}>
+                  {profileData.availability}
+                </span>
+              </div>
+            </div>
+
+            {/* Contact Form */}
+            <div className={`${t.surface} border ${t.border} rounded-2xl p-6 sm:p-8`}>
+              <h3 className={`text-xl font-bold mb-6 ${t.textPrimary}`}>
+                Send a Message
+              </h3>
+
+              <form onSubmit={handleContactSubmit} className="space-y-4" noValidate>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className={`block text-sm mb-1 ${t.textSecondary}`}
+                    >
+                      Your Name *
+                    </label>
+                    <input
+                      type="text"
+                      id="contact-name"
+                      name="name"
+                      required
+                      value={contactFormData.name}
+                      onChange={handleContactChange}
+                      placeholder="John Doe"
+                      className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition ${
+                        contactErrors.name || (contactStatus === "error" && !contactFormData.name)
+                          ? "border-red-500"
+                          : ""
+                      }`}
+                      disabled={isSubmittingContact}
+                      aria-invalid={contactErrors.name ? "true" : "false"}
+                      aria-describedby={contactErrors.name ? "name-error" : undefined}
+                    />
+                    {contactErrors.name && (
+                      <p id="name-error" className="mt-1 text-sm text-red-400" role="alert">
+                        {contactErrors.name}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className={`block text-sm mb-1 ${t.textSecondary}`}
+                    >
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      id="contact-email"
+                      name="email"
+                      required
+                      value={contactFormData.email}
+                      onChange={handleContactChange}
+                      placeholder="john@example.com"
+                      className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition ${
+                        contactErrors.email || (contactStatus === "error" && !contactFormData.email)
+                          ? "border-red-500"
+                          : ""
+                      }`}
+                      disabled={isSubmittingContact}
+                      aria-invalid={contactErrors.email ? "true" : "false"}
+                      aria-describedby={contactErrors.email ? "email-error" : undefined}
+                    />
+                    {contactErrors.email && (
+                      <p id="email-error" className="mt-1 text-sm text-red-400" role="alert">
+                        {contactErrors.email}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="contact-subject"
+                      className={`block text-sm mb-1 ${t.textSecondary}`}
+                    >
+                      Subject
+                    </label>
+                    <input
+                      type="text"
+                      id="contact-subject"
+                      name="subject"
+                      value={contactFormData.subject}
+                      onChange={handleContactChange}
+                      placeholder="Project Inquiry"
+                      className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition`}
+                      disabled={isSubmittingContact}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="contact-phone"
+                      className={`block text-sm mb-1 ${t.textSecondary}`}
+                    >
+                      Phone (Optional)
+                    </label>
+                    <input
+                      type="tel"
+                      id="contact-phone"
+                      name="phone"
+                      value={contactFormData.phone}
+                      onChange={handleContactChange}
+                      placeholder="+91 98765 43210"
+                      className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition`}
+                      disabled={isSubmittingContact}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className={`block text-sm mb-1 ${t.textSecondary}`}
+                  >
+                    Message *
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows={5}
+                    required
+                    value={contactFormData.message}
+                    onChange={handleContactChange}
+                    placeholder="Tell me about your project, timeline, and budget..."
+                    className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition resize-none ${
+                        contactErrors.message || (contactStatus === "error" && !contactFormData.message)
+                          ? "border-red-500"
+                          : ""
+                      }`}
+                    disabled={isSubmittingContact}
+                    aria-invalid={contactErrors.message ? "true" : "false"}
+                    aria-describedby={contactErrors.message ? "message-error" : undefined}
+                  />
+                  {contactErrors.message && (
+                    <p id="message-error" className="mt-1 text-sm text-red-400" role="alert">
+                      {contactErrors.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Status Messages */}
+                {contactStatus === "success" && (
+                  <div
+                    className={`flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 animate-slide-up`}
+                  >
+                    <CheckCircle2 className="w-5 h-5 shrink-0" />
+                    <span className="text-sm font-medium">Message sent successfully! I&apos;ll get back to you soon.</span>
+                  </div>
+                )}
+                {contactStatus === "error" && (
+                  <div
+                    className={`flex items-center gap-2 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 animate-slide-up`}
+                  >
+                    <X className="w-5 h-5 shrink-0" />
+                    <span className="text-sm font-medium">Failed to send message. Please try again.</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSubmittingContact}
+                  className={`w-full inline-flex items-center justify-center gap-2 ${t.accentBg} ${t.accentBgHover} ${t.accentBtnText} font-semibold py-3 rounded-lg transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+                >
+                  {isSubmittingContact ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-5 h-5" />
+                      Send Message
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
@@ -843,7 +1345,7 @@ export default function App() {
           className={`max-w-6xl mx-auto px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm ${t.textMuted}`}
         >
           <p>
-            © {new Date().getFullYear()} {profileData.name} • Pune, India
+            &copy; {new Date().getFullYear()} {profileData.name} &bull; Pune, India
           </p>
           <div className="flex flex-wrap items-center gap-6">
             <a
@@ -873,9 +1375,9 @@ export default function App() {
 
       {/* Submission Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
           <div
-            className={`${t.surface} border ${t.border} rounded-2xl max-w-md w-full p-6 shadow-2xl`}
+            className={`${t.surface} border ${t.border} rounded-2xl max-w-md w-full p-6 shadow-2xl animate-slide-up`}
           >
             <div className="flex justify-between items-center mb-5">
               <h2 className={`text-xl font-bold ${t.textPrimary}`}>
@@ -892,78 +1394,104 @@ export default function App() {
 
             <form onSubmit={handleTestimonialSubmit} className="space-y-4">
               <div>
-                <label className={`block text-sm mb-1 ${t.textSecondary}`}>
+                <label
+                  htmlFor="testimonial-name"
+                  className={`block text-sm mb-1 ${t.textSecondary}`}
+                >
                   Your Name *
                 </label>
                 <input
                   type="text"
+                  id="testimonial-name"
                   required
                   value={formData.name}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
                   placeholder="Rohan Sharma"
-                  className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none`}
+                  className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition`}
+                  disabled={isSubmittingTestimonial}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={`block text-sm mb-1 ${t.textSecondary}`}>
+                  <label
+                    htmlFor="testimonial-role"
+                    className={`block text-sm mb-1 ${t.textSecondary}`}
+                  >
                     Role / Company
                   </label>
                   <input
                     type="text"
+                    id="testimonial-role"
                     value={formData.role}
                     onChange={(e) =>
                       setFormData({ ...formData, role: e.target.value })
                     }
                     placeholder="Product Lead"
-                    className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none`}
+                    className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition`}
+                    disabled={isSubmittingTestimonial}
                   />
                 </div>
                 <div>
-                  <label className={`block text-sm mb-1 ${t.textSecondary}`}>
+                  <label
+                    htmlFor="testimonial-category"
+                    className={`block text-sm mb-1 ${t.textSecondary}`}
+                  >
                     Category
                   </label>
                   <select
+                    id="testimonial-category"
                     value={formData.category}
                     onChange={(e) =>
                       setFormData({ ...formData, category: e.target.value })
                     }
-                    className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none`}
+                    className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition`}
+                    disabled={isSubmittingTestimonial}
                   >
-                    <option value="Mobile & POS">Mobile & POS</option>
+                    <option value="Mobile &amp; POS">Mobile &amp; POS</option>
                     <option value="Web App">Web App</option>
                     <option value="Analytics Dashboard">
                       Analytics Dashboard
                     </option>
+                    <option value="API &amp; Backend">API &amp; Backend</option>
+                    <option value="Web Dashboard">Web Dashboard</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className={`block text-sm mb-1 ${t.textSecondary}`}>
+                <label
+                  htmlFor="testimonial-rating"
+                  className={`block text-sm mb-1 ${t.textSecondary}`}
+                >
                   Rating
                 </label>
                 <select
+                  id="testimonial-rating"
                   value={formData.rating}
                   onChange={(e) =>
                     setFormData({ ...formData, rating: e.target.value })
                   }
-                  className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none`}
+                  className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition`}
+                  disabled={isSubmittingTestimonial}
                 >
-                  <option value={5}>5 Stars — Excellent</option>
-                  <option value={4}>4 Stars — Great</option>
-                  <option value={3}>3 Stars — Good</option>
+                  <option value={5}>5 Stars &mdash; Excellent</option>
+                  <option value={4}>4 Stars &mdash; Great</option>
+                  <option value={3}>3 Stars &mdash; Good</option>
                 </select>
               </div>
 
               <div>
-                <label className={`block text-sm mb-1 ${t.textSecondary}`}>
+                <label
+                  htmlFor="testimonial-message"
+                  className={`block text-sm mb-1 ${t.textSecondary}`}
+                >
                   Testimonial *
                 </label>
                 <textarea
+                  id="testimonial-message"
                   rows={4}
                   required
                   value={formData.message}
@@ -971,20 +1499,60 @@ export default function App() {
                     setFormData({ ...formData, message: e.target.value })
                   }
                   placeholder="Write a few sentences about working with Shiv..."
-                  className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none`}
+                  className={`w-full ${t.bg} border ${t.border} rounded-lg px-3 py-2 ${t.textPrimary} focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-cyan-500/50 transition resize-none`}
+                  disabled={isSubmittingTestimonial}
                 />
               </div>
 
               <button
                 type="submit"
-                className={`w-full ${t.accentBg} ${t.accentBgHover} ${t.accentBtnText} font-semibold py-2.5 rounded-lg transition cursor-pointer`}
+                disabled={isSubmittingTestimonial}
+                className={`w-full inline-flex items-center justify-center gap-2 ${t.accentBg} ${t.accentBgHover} ${t.accentBtnText} font-semibold py-2.5 rounded-lg transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
               >
-                Submit Testimonial
+                {isSubmittingTestimonial ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-5 h-5" />
+                    Submit for Approval
+                  </>
+                )}
               </button>
+
+              <p className={`text-xs text-center ${t.textMuted}`}>
+                Your testimonial will be reviewed before appearing publicly.
+              </p>
             </form>
           </div>
         </div>
       )}
+
+      {/* Global styles for animations */}
+      <style jsx global>{`
+        @keyframes slide-up {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        @keyframes fade-in {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        .animate-slide-up {
+          animation: slide-up 0.3s ease-out forwards;
+        }
+        .animate-fade-in {
+          animation: fade-in 0.2s ease-out forwards;
+        }
+      `}</style>
     </div>
   );
 }
